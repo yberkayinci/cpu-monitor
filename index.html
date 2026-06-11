@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CPU Monitor — Sistem İzleme Paneli</title>
+    <meta name="description" content="Gerçek zamanlı CPU, bellek ve işlem izleme paneli">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-left">
+                <div class="logo">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+                    </svg>
+                </div>
+                <div class="header-title">
+                    <h1>CPU Monitor</h1>
+                    <span class="subtitle">Sistem İzleme Paneli</span>
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="connection-status" id="connectionStatus">
+                    <span class="status-dot"></span>
+                    <span class="status-text">Bağlanıyor...</span>
+                </div>
+                <div class="last-update" id="lastUpdate">—</div>
+            </div>
+        </header>
+
+        <!-- Connection Error Banner -->
+        <div class="error-banner" id="errorBanner">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+            <div>
+                <strong>Veri toplayıcı çalışmıyor!</strong>
+                <p>PowerShell toplayıcıyı başlatın: <code>powershell -ExecutionPolicy Bypass -File collector.ps1</code></p>
+            </div>
+        </div>
+
+        <!-- Main Stats Cards -->
+        <section class="stats-grid">
+            <div class="stat-card cpu-card">
+                <div class="stat-header">
+                    <span class="stat-label">CPU Yükü</span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="stat-icon">
+                        <rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/>
+                        <line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/>
+                        <line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/>
+                        <line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/>
+                        <line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/>
+                    </svg>
+                </div>
+                <div class="stat-value-row">
+                    <span class="stat-value" id="cpuLoad">—</span>
+                    <span class="stat-unit">%</span>
+                </div>
+                <div class="stat-detail" id="cpuName">—</div>
+                <div class="gauge-container">
+                    <svg class="gauge" viewBox="0 0 200 120">
+                        <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="12" stroke-linecap="round"/>
+                        <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="url(#cpuGradient)" stroke-width="12" stroke-linecap="round" id="cpuArc" stroke-dasharray="0 251"/>
+                        <defs>
+                            <linearGradient id="cpuGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" stop-color="#22d3ee"/>
+                                <stop offset="50%" stop-color="#a78bfa"/>
+                                <stop offset="100%" stop-color="#f43f5e"/>
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="stat-card freq-card">
+                <div class="stat-header">
+                    <span class="stat-label">Saat Hızı</span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="stat-icon">
+                        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                    </svg>
+                </div>
+                <div class="stat-value-row">
+                    <span class="stat-value" id="cpuFreq">—</span>
+                    <span class="stat-unit">MHz</span>
+                </div>
+                <div class="stat-detail" id="cpuFreqDetail">—</div>
+                <div class="freq-bar-container">
+                    <div class="freq-bar" id="freqBar"></div>
+                    <div class="freq-markers">
+                        <span>0</span>
+                        <span id="freqMaxLabel">—</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stat-card mem-card">
+                <div class="stat-header">
+                    <span class="stat-label">Bellek Kullanımı</span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="stat-icon">
+                        <rect x="2" y="6" width="20" height="12" rx="2"/><line x1="6" y1="10" x2="6" y2="14"/>
+                        <line x1="10" y1="10" x2="10" y2="14"/><line x1="14" y1="10" x2="14" y2="14"/>
+                    </svg>
+                </div>
+                <div class="stat-value-row">
+                    <span class="stat-value" id="memUsed">—</span>
+                    <span class="stat-unit">GB</span>
+                </div>
+                <div class="stat-detail" id="memDetail">—</div>
+                <div class="mem-ring-container">
+                    <svg class="mem-ring" viewBox="0 0 100 100">
+                        <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="8"/>
+                        <circle cx="50" cy="50" r="40" fill="none" stroke="url(#memGradient)" stroke-width="8" 
+                            stroke-linecap="round" stroke-dasharray="0 251" id="memArc"
+                            transform="rotate(-90 50 50)"/>
+                        <defs>
+                            <linearGradient id="memGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" stop-color="#34d399"/>
+                                <stop offset="100%" stop-color="#06b6d4"/>
+                            </linearGradient>
+                        </defs>
+                        <text x="50" y="50" text-anchor="middle" dy="0.35em" class="mem-ring-text" id="memPercent">—%</text>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="stat-card info-card">
+                <div class="stat-header">
+                    <span class="stat-label">Sistem Bilgisi</span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="stat-icon">
+                        <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+                    </svg>
+                </div>
+                <div class="info-grid">
+                    <div class="info-item">
+                        <span class="info-label">Çekirdek</span>
+                        <span class="info-value" id="coreCount">—</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Mantıksal</span>
+                        <span class="info-value" id="threadCount">—</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Güç Planı</span>
+                        <span class="info-value" id="powerPlan">—</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">İşlem Sayısı</span>
+                        <span class="info-value" id="processCount">—</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CPU History Chart -->
+        <section class="chart-section">
+            <div class="section-header">
+                <h2>CPU Geçmişi</h2>
+                <div class="chart-legend">
+                    <span class="legend-item"><span class="legend-dot cpu-legend"></span>CPU Yükü</span>
+                    <span class="legend-item"><span class="legend-dot freq-legend"></span>Saat Hızı</span>
+                </div>
+            </div>
+            <div class="chart-container">
+                <canvas id="cpuChart"></canvas>
+            </div>
+        </section>
+
+        <!-- Tabs Section -->
+        <section class="tabs-section">
+            <div class="tabs-header">
+                <button class="tab-btn active" data-tab="processes">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="2" y="3" width="20" height="18" rx="2"/><line x1="8" y1="21" x2="8" y2="3"/>
+                    </svg>
+                    İşlemler
+                    <span class="tab-badge" id="processBadge">0</span>
+                </button>
+                <button class="tab-btn" data-tab="services">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                    </svg>
+                    Servisler
+                    <span class="tab-badge" id="serviceBadge">0</span>
+                </button>
+                <button class="tab-btn" data-tab="scheduled">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+                    </svg>
+                    Zamanlanmış Görevler
+                </button>
+                <button class="tab-btn" data-tab="startup">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                    </svg>
+                    Başlangıç
+                </button>
+                <button class="tab-btn" data-tab="suspects">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                        <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+                    </svg>
+                    Şüpheliler
+                </button>
+            </div>
+
+            <!-- Processes Tab -->
+            <div class="tab-content active" id="tab-processes">
+                <div class="table-controls">
+                    <div class="search-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                        </svg>
+                        <input type="text" placeholder="İşlem ara..." id="processSearch">
+                    </div>
+                    <div class="sort-controls">
+                        <span>Sırala:</span>
+                        <button class="sort-btn active" data-sort="cpu">CPU ↓</button>
+                        <button class="sort-btn" data-sort="ram">RAM ↓</button>
+                        <button class="sort-btn" data-sort="name">İsim</button>
+                    </div>
+                </div>
+                <div class="table-wrapper">
+                    <table class="data-table" id="processTable">
+                        <thead>
+                            <tr>
+                                <th>İşlem</th>
+                                <th>PID</th>
+                                <th>CPU %</th>
+                                <th>RAM (MB)</th>
+                                <th>Thread</th>
+                                <th>Yol</th>
+                            </tr>
+                        </thead>
+                        <tbody id="processBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Services Tab -->
+            <div class="tab-content" id="tab-services">
+                <div class="table-controls">
+                    <div class="search-box">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                        </svg>
+                        <input type="text" placeholder="Servis ara..." id="serviceSearch">
+                    </div>
+                </div>
+                <div class="table-wrapper">
+                    <table class="data-table" id="serviceTable">
+                        <thead>
+                            <tr>
+                                <th>Servis Adı</th>
+                                <th>Görünen İsim</th>
+                                <th>PID</th>
+                                <th>Başlatma</th>
+                            </tr>
+                        </thead>
+                        <tbody id="serviceBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Scheduled Tasks Tab -->
+            <div class="tab-content" id="tab-scheduled">
+                <div class="table-wrapper">
+                    <table class="data-table" id="scheduledTable">
+                        <thead>
+                            <tr>
+                                <th>Görev Adı</th>
+                                <th>Yol</th>
+                                <th>Durum</th>
+                            </tr>
+                        </thead>
+                        <tbody id="scheduledBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Startup Tab -->
+            <div class="tab-content" id="tab-startup">
+                <div class="table-wrapper">
+                    <table class="data-table" id="startupTable">
+                        <thead>
+                            <tr>
+                                <th>Program</th>
+                                <th>Komut</th>
+                                <th>Konum</th>
+                            </tr>
+                        </thead>
+                        <tbody id="startupBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Suspects Tab -->
+            <div class="tab-content" id="tab-suspects">
+                <div class="suspects-info">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+                    </svg>
+                    <p>Yüksek saat hızına neden olabilecek bilinen arka plan servisleri ve işlemleri aşağıda listelenmiştir. Bunlar her zaman kötü niyetli değildir, ancak gereksiz yere CPU'yu yüksek turda tutabilirler.</p>
+                </div>
+                <div id="suspectsGrid" class="suspects-grid"></div>
+            </div>
+        </section>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
